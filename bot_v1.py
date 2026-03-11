@@ -3,6 +3,7 @@ import time
 import pytesseract
 import cv2
 import numpy as np
+import re
 
 # CAMINHO DO TESSERACT
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
@@ -131,3 +132,47 @@ while True:
     verificar_ariete()
 
     time.sleep(5)
+
+def detectar_maior_tempo():
+    try:
+
+        screenshot = pyautogui.screenshot(region=REGIAO_TREINAMENTO)
+        img = np.array(screenshot)
+
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+        dados = pytesseract.image_to_data(
+            gray, output_type=pytesseract.Output.DICT
+        )
+
+        maior_tempo = 0
+
+        for texto in dados["text"]:
+
+            texto = texto.strip()
+
+            # procura formato 00:00:00
+            if re.match(r"\d{2}:\d{2}:\d{2}", texto):
+
+                h, m, s = map(int, texto.split(":"))
+
+                segundos = h*3600 + m*60 + s
+
+                if segundos > maior_tempo:
+                    maior_tempo = segundos
+
+        if maior_tempo > 0:
+
+            espera = maior_tempo + 60
+
+            print(f"Maior tempo detectado: {maior_tempo} segundos")
+            print(f"Bot aguardando {espera} segundos")
+
+            time.sleep(espera)
+
+            return True
+
+    except Exception as e:
+        print("Erro OCR tempo:", e)
+
+    return False
